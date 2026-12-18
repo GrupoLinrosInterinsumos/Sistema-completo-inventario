@@ -5,6 +5,7 @@ import { condicionesPorPalabra } from "@/lib/search";
 import { sistemaAlmacenActual } from "@/lib/sistema-almacen";
 import { labelUbicacion } from "@/lib/ubicacion";
 import { rangoProximosAVencer } from "@/lib/vencimientos";
+import { ordenarPorVencimientoYLote } from "@/lib/stock-orden";
 import { Badge } from "@/app/components/ui/badge";
 import { Button } from "@/app/components/ui/button";
 import { IconDownload } from "@/app/components/ui/icons";
@@ -35,14 +36,14 @@ export default async function InventarioActualPage({
     where.fVencimiento = rangoProximosAVencer();
   }
 
-  const [filas, almacenesTodos] = await Promise.all([
+  const [filasSinOrden, almacenesTodos] = await Promise.all([
     prisma.inventarioActual.findMany({
       where,
       include: { producto: true, almacen: true },
-      orderBy: [{ fVencimiento: "asc" }],
     }),
     prisma.almacen.findMany({ orderBy: { nombre: "asc" } }),
   ]);
+  const filas = ordenarPorVencimientoYLote(filasSinOrden);
   const almacenes = sistema ? almacenesTodos.filter((a) => a.nombre === sistema) : almacenesTodos;
 
   const exportQuery = new URLSearchParams();

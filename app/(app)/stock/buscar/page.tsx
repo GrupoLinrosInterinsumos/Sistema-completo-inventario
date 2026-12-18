@@ -6,6 +6,7 @@ import { condicionesPorPalabra } from "@/lib/search";
 import { sistemaAlmacenActual } from "@/lib/sistema-almacen";
 import { camaraFisica, puertasDeCamaraFisica } from "@/lib/sacco-refrigeradoras";
 import { estadoVencimiento } from "@/lib/vencimientos";
+import { ordenarPorVencimientoYLote } from "@/lib/stock-orden";
 import { Suspense } from "react";
 import { LiveSearch } from "@/app/components/ui/live-search";
 import { RetirarStock } from "../retirar-stock";
@@ -32,11 +33,12 @@ export default async function BuscarStockPage({
   if (sistema) where.almacen = { nombre: sistema };
 
   const filas = q
-    ? await prisma.inventarioActual.findMany({
-        where,
-        include: { producto: true, almacen: true },
-        orderBy: [{ fVencimiento: "asc" }],
-      })
+    ? ordenarPorVencimientoYLote(
+        await prisma.inventarioActual.findMany({
+          where,
+          include: { producto: true, almacen: true },
+        })
+      )
     : [];
 
   // Todas las cajas vivas en las mismas ubicaciones que los resultados, para
@@ -79,7 +81,7 @@ export default async function BuscarStockPage({
       <h1 className="text-headline-md text-on-surface">Buscar producto</h1>
       <p className="mt-1 text-body-sm text-on-surface-variant">
         Encuentra en qué cajas hay stock disponible y retira cantidades. Ordenado por fecha de vencimiento más
-        próxima.
+        próxima y, a igual vencimiento, por lote.
       </p>
 
       <div className="mt-6">

@@ -6,6 +6,7 @@ import { condicionesPorPalabraEnCampos } from "@/lib/search";
 import { sistemaAlmacenActual } from "@/lib/sistema-almacen";
 import { labelUbicacion } from "@/lib/ubicacion";
 import { rangoProximosAVencer } from "@/lib/vencimientos";
+import { ordenarPorVencimientoYLote } from "@/lib/stock-orden";
 import { xlsxResponse } from "@/lib/xlsx";
 import type { Prisma } from "@/app/generated/prisma/client";
 
@@ -27,11 +28,12 @@ export async function GET(request: NextRequest) {
     where.fVencimiento = rangoProximosAVencer();
   }
 
-  const filas = await prisma.inventarioActual.findMany({
-    where,
-    include: { producto: true, almacen: true },
-    orderBy: [{ fVencimiento: "asc" }],
-  });
+  const filas = ordenarPorVencimientoYLote(
+    await prisma.inventarioActual.findMany({
+      where,
+      include: { producto: true, almacen: true },
+    })
+  );
 
   const headers = [
     "Almacén",
